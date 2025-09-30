@@ -85,8 +85,8 @@ app.m2wc=1/wc2m;
 //Enum=[];
 var selEnumF=function(name){  return name+"-1";  };
 var selTimeF=function(name){  return `UNIX_TIMESTAMP(${name})`;  };
-//updEnumBoundF=function(name,v){ v=bound( v, 0, Enum[name].length-1)+1;   return ['?', v];  };
-var updEnumBoundF=function(name,v){ v=bound( v, 0, this[name].Enum.length-1)+1;   return ['?', v];  };
+//updEnumBoundF=function(name,v){ v=clamp( v, 0, Enum[name].length-1)+1;   return ['?', v];  };
+var updEnumBoundF=function(name,v){ v=clamp( v, 0, this[name].Enum.length-1)+1;   return ['?', v];  };
 var updTimeF=function(name,v){  return [  'FROM_UNIXTIME(?)', v ];  };
 //updPriceF=function(name,v){  return [  `tLastPriceChange= IF(${name}=${v},tLastPriceChange,now()), ${name}=${v}`, v ];  };
 
@@ -980,16 +980,18 @@ app.DBExtend=function(){
   var StrDB=Object.keys(UriDB);
   for(var i=0;i<StrDB.length;i++){
     var name=StrDB[i], uriDB=UriDB[name];
-    var uriObj=url.parse(uriDB);
-
-    var StrMatch=RegExp('^(.*):(.*)$').exec(uriObj.auth);
-    var nameDB=uriObj.pathname.substr(1);
+    //var uriObjO=url.parse(uriDB);
+    //var StrMatch=RegExp('^(.*):(.*)$').exec(uriObj.auth);
+    //var [,username, password]=StrMatch
+    var uriObj=new URL(uriDB);
+    var {username, password}=uriObj
+    var nameDB=uriObj.pathname.slice(1);
     DB[name]={nameDB};
     var pool  = mysql.createPool({
       connectionLimit : nDBConnectionLimit,
       host            : uriObj.host,
-      user            : StrMatch[1],
-      password        : StrMatch[2],
+      user            : username,
+      password        : password,
       database        : nameDB,
       multipleStatements: true,
       waitForConnections:true,

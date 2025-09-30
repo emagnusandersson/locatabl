@@ -1710,7 +1710,7 @@ app.CreatorPlugin.programmer=function(){
     var tmpSetGrade=function(rowMTab){
       //var data=rowMTab[ele.attr('name')];
       var data=rowMTab[this.strName];
-      data=bound(data,0,5);
+      data=clamp(data,0,5);
       var ColT=['','lightblue','lightgreen','yellow','orange','pink'];
       //var ColT=['','var(--bg-blue)','var(--bg-green)','var(--bg-yellow)','var(--bg-orange)','var(--bg-red)'];
       var colT=ColT[data];
@@ -1780,9 +1780,9 @@ globalThis.SelThemeCreate={
   strOS:'Same theme as OS', strLight:'Light theme', strDark:'Dark theme',
   factory:function(){
     var {strOS, strLight, strDark}=SelThemeCreate
-    var optSystem=createElement('option').myHtml('◩&nbsp;&nbsp;&nbsp;'+strOS).prop({value:'system'})  //⛅
-    var optLight=createElement('option').myHtml('☼&nbsp;&nbsp;&nbsp;'+strLight).prop({value:'light'})  //☼☀☀️◻◨
-    var optDark=createElement('option').myHtml('☽&nbsp;&nbsp;&nbsp;'+strDark).prop({value:'dark'})  //☾☽◼☁️🌙🌒 🌒
+    var optSystem=createElement('option').myHtml('◩&nbsp;&nbsp;&nbsp;&nbsp;'+strOS).prop({value:'system'})  //⛅
+    var optLight=createElement('option').myHtml('☼&nbsp;&nbsp;&nbsp;&nbsp;'+strLight).prop({value:'light'})  //☼☀☀️◻◨
+    var optDark=createElement('option').myHtml('☽&nbsp;&nbsp;&nbsp;&nbsp;'+strDark).prop({value:'dark'})  //☾☽◼☁️🌙🌒 🌒◐●○
     var Opt=SelThemeCreate.Opt=[optSystem, optLight, optDark]
     var el=createElement('select').myAppend(...Opt).on('change',function(e){
       localStorage.setItem('themeChoise', this.value);
@@ -1878,7 +1878,7 @@ app.propTimeAgo=makeTimeF(-1); app.propTimeRemain=makeTimeF(1);
     
   // For boolean properties
 var tmpSet=function(rowMTab){
-  const data=bound(rowMTab[this.strName],0,1), strText=Number(data)?langHtml.Yes:'-';
+  const data=clamp(rowMTab[this.strName],0,1), strText=Number(data)?langHtml.Yes:'-';
   if(this instanceof Node) { const ColT=['','var(--bg-green)'], colT=ColT[data]; this.css({'background':colT}); this.myText(strText); } else return strText;
 };
 var tmpSetMap=function(rowMTab){ return Number(rowMTab[this.strName])?langHtml.Yes:langHtml.No; };
@@ -2280,7 +2280,9 @@ var getOAuthCode=async function(boReauthenticate=false){
   var uDomainSite // As uLoginRet is to a sibling-domain, objCookieSite must be accessable from other sub-domains
   if(/^192\.168\.0\.[0-9]$/.test(hostname)) uDomainSite=hostname;  // To make it work when debugging
   else {
-    var ind=hostname.indexOf('.');  if(ind!=-1) uDomainSite=hostname.substr(ind+1);  
+    var ind=hostname.indexOf('.');
+    if(ind!=-1) uDomainSite=hostname.substr(ind+1);
+    else uDomainSite=hostname
   }
   objCookieSite.domain=uDomainSite;
   var strCookieSite=objToQueryArr(objCookieSite).join(';');   
@@ -2324,11 +2326,11 @@ var getOAuthCode=async function(boReauthenticate=false){
 
   var strParams=response_type=='code'?strQS:strHash;
 
-  var params=parseQS(strParams.substring(1));
-  if(!('state' in params) || params.state !== nonce) {   return ['Invalid state parameter: '+params.state]; }
-  if('error' in params) { return [params.error]; }
-  if(!('code' in params)) { return ['No "code" parameter in response from IdP']; }
-  return [null, params.code];
+  var objQS=parseQS(strParams.substring(1));
+  if(!('state' in objQS) || objQS.state !== nonce) {   return ['Invalid state parameter: '+objQS.state]; }
+  if('error' in objQS) { return [objQS.error]; }
+  if(!('code' in objQS)) { return ['No "code" parameter in response from IdP']; }
+  return [null, objQS.code];
 }
 
 
@@ -2363,7 +2365,9 @@ var viewFormLoginCreator=function(){
     return false;
   }
   var sendEmail=function(e){
-    var vec=[['sendLoginLink',{email:inpEmail.value}]];   majax(vec);  e.preventDefault();
+    e.preventDefault();
+    if(inpEmail.value.length==0) {alert('Email field is empty'); return}
+    var vec=[['sendLoginLink',{email:inpEmail.value}]];   majax(vec);  
   }
 
   var divHead=createElement('h3').myText('Sign in using email / password').css({'text-align':'center', margin:0});
@@ -3059,9 +3063,10 @@ var divIPSettingCreator=function(){  // Div in userSettingDiv
   var el=createElement('div');
   el.setUp=function(){
     var tmp=userInfoFrDB.user;
+    if(boVideo) tmp=userInfoFrDBUpdVideo.user
     //spanIdUser.myText(tmp.idUser);   spanIdFB.myText(tmp.idFB);  spanIdIdPlace.myText(tmp.idIdPlace);  spanIdOpenId.myText(tmp.idOpenId);
     //spanIdUser.firstChild.nodeValue=tmp.idUser||' ';   spanIdFB.firstChild.nodeValue=tmp.idFB||' ';  spanIdIdPlace.firstChild.nodeValue=tmp.idIdPlace||' ';  spanIdOpenId.firstChild.nodeValue=tmp.idOpenId||' ';
-    spanIdUser.myText(tmp.idUser);   spanIdFB.myText(tmp.idFB);  spanIdIdPlace.myText(tmp.idIdPlace);  spanIdOpenId.myText(tmp.idOpenId);
+    spanIdUser.myText(tmp.idUser);   spanIdFB.myText(tmp.idFB); spanIdIdPlace.myText(tmp.idIdPlace);  spanIdOpenId.myText(tmp.idOpenId);
     imgImage.prop({src:tmp.image});
     //spanNameIP.myText(tmp.nameIP);  spanEmail.myText(tmp.email);
     //spanNameIP.firstChild.nodeValue=tmp.nameIP||' ';  spanEmail.firstChild.nodeValue=tmp.email||' ';
@@ -4029,7 +4034,7 @@ var viewComplaineeCreator=function(){    // Complaints on a certain complainee
   var oRole;
   el.listCtrlDivW=createElement('span').css({'float':'right'});
   
-  var complaintCommentButt=createElement('button').myText(`${langHtml.vote.writeComment} (${langHtml.IdProviderNeeded})`).css({'margin-right':'1em'}).on('click', complaintCommentButtClick);
+  var complaintCommentButt=createElement('button').myText(`${langHtml.vote.writeComment} (${langHtml.IdRequired})`).css({'margin-right':'1em'}).on('click', complaintCommentButtClick);
   var topDiv=createElement('div').myAppend(complaintCommentButt, el.listCtrlDivW).css({'margin-top':'1em',overflow:'hidden'});
   
   var offset=0,rowCount=20;
@@ -4427,7 +4432,7 @@ var mapDivCreator=function(){
       var xavg=Tou[0].pageX, yavg=Tou[0].pageY;
       var dXScreen=xavg-xavgL;    leftCur+=dXScreen;
       var dYScreen=yavg-yavgL;    topCur+=dYScreen;
-      boundTransformVariables();
+      clampTransformVariables();
       elBoard.css({transform:`matrix(${zCur},0,0,${zCur},${leftCur},${topCur})`});
     }else if(mode==2){
 
@@ -4446,7 +4451,7 @@ var mapDivCreator=function(){
       [leftCur,topCur]=calcLeftTop(doub.x-leftContainer, doub.y-topContainer, zCur, brdTilePiv);
 
  
-      boundTransformVariables();
+      clampTransformVariables();
       elBoard.css({transform:`matrix(${zCur},0,0,${zCur},${leftCur},${topCur})`});
       elDivPivotDbg.css({left:brdTilePiv.x+'px',top:brdTilePiv.y+'px'}); // little black square
     }
@@ -4461,7 +4466,7 @@ var mapDivCreator=function(){
       var brdTilePiv=calcBrdTilePiv(widthBox/2, heightBox/2, zL, leftCur, topCur);
       [leftCur,topCur]=calcLeftTop(widthBox/2, heightBox/2, zCur, brdTilePiv);
 
-      boundTransformVariables();
+      clampTransformVariables();
       elBoard.css({transform:`matrix(${zCur},0,0,${zCur},${leftCur},${topCur})`});
 
         // Converting to pWCC
@@ -4525,7 +4530,7 @@ var mapDivCreator=function(){
     var brdTilePiv=calcBrdTilePiv(xavg-leftContainer, yavg-topContainer, zL, leftCur, topCur);
     [leftCur,topCur]=calcLeftTop(xavg-leftContainer, yavg-topContainer, zCur, brdTilePiv);
 
-    boundTransformVariables();
+    clampTransformVariables();
     elBoard.css({transform:`matrix(${zCur},0,0,${zCur},${leftCur},${topCur})`});
 
       // Converting to pWCC; (might seem unnecessary, in a future version the amount of statevariables might be reduced) See comment below on state variables
@@ -4543,7 +4548,7 @@ var mapDivCreator=function(){
     var xavg=e.pageX, yavg=e.pageY;
     var dXScreen=xavg-xavgL;    leftCur=leftCur+dXScreen;
     var dYScreen=yavg-yavgL;    topCur=topCur+dYScreen;
-    boundTransformVariables();
+    clampTransformVariables();
     elBoard.css({transform:`matrix(${zCur},0,0,${zCur},${leftCur},${topCur})`});
     
     if(boDbg) setMess(`topCur: ${round(topCur-dYScreen)}, dYScreen: ${round(dYScreen)}, topCur: ${round(topCur)}`);
@@ -4562,7 +4567,7 @@ var mapDivCreator=function(){
     document.off('mousemove',myMousemove); document.off('mouseup',myMouseup);
     elGlas.css({cursor:''});
     e.preventDefault();
-    boundTransformVariables();
+    clampTransformVariables();
     elBoard.css({transform:`matrix(${zCur},0,0,${zCur},${leftCur},${topCur})`});
     //pixC=calcPixC();
     pWCC=pixMult(calcPixC(),1/zoomFacW);
@@ -4602,7 +4607,7 @@ var mapDivCreator=function(){
     return pixCN;
   }
 
-  var boundTransformVariables=function(){ // Bounds zCur, leftCur and topCur (so that the world doesn't gets dragged out of frame or gets zoomed unnecessary small) (should perhaps be a property of elBoard)
+  var clampTransformVariables=function(){ // Clamps zCur, leftCur and topCur (so that the world doesn't gets dragged out of frame or gets zoomed unnecessary small) (should perhaps be a property of elBoard)
     var zL=zCur;
     var zoomFac=zCur*zoomFacW;
     var widthBox=el.clientWidth, heightBox=el.clientHeight, minDim=Math.min(widthBox,heightBox);
@@ -5507,7 +5512,6 @@ var dragSorterCreator=function(cbMouseup){
     cbMouseup();
   }
 
-  var y, topCur;
   var myMousemove= function(e){
     var x,y;
     if(boTouch) {e.preventDefault();  x=e.changedTouches[0].pageX; y=e.changedTouches[0].pageY;}
@@ -5534,10 +5538,10 @@ var dragSorterCreator=function(cbMouseup){
     // var yCurOff=movedRow.offsetTop;
     // movedRow.css({transform:`translateY(${yMouseOff-yCurOff}px)`});
 
-    var yCurOff=movedRow.getBoundingClientRect().top
-    var strYTrans=movedRow.style.transform; strYTrans=strYTrans.slice(11,-3); var yTrans=Number(strYTrans)
-    var yCurOrgOff=yCurOff-yTrans
-    movedRow.css({'transform':'translateY('+(yMouseOff-yCurOrgOff)+'px)'});
+    var topCur=movedRow.getBoundingClientRect().top
+    var yTrans=Number(movedRow.style.transform.slice(11,-3))
+    var topOrg=topCur-yTrans
+    movedRow.css({'transform':'translateY('+(yMouseOff-topOrg)+'px)'});
   };
 
   el.myAdd=function(arrName,arrLabel){
@@ -6280,9 +6284,14 @@ window.interpretHashVariables=function(){
   app.boDbg=Number(parsedHash.get('boDbg'));
   var idTeamB=parsedHash.get('idTeamB'), idTeamS=parsedHash.get('idTeamS');  if(idTeamB!==null) idTeamB=Number(idTeamB); if(idTeamS!==null) idTeamS=Number(idTeamS);
   app.StartFilter=[idTeamB, idTeamS];
-  var boVideo=parsedHash.get('boVideo');
-  if(boVideo===null) boVideo=getItemS('boVideo'); else if(boVideo==2) setItemS('boVideo', 1); else if(boVideo==0) setItemS('boVideo', null);
-  app.boVideo=Boolean(Number(boVideo));
+  app.boVideo=parsedHash.get('boVideo');
+  if(boVideo===null) boVideo=getItem('boVideo'); 
+  else {
+    boVideo=Number(boVideo)
+    if(boVideo==1) setItem('boVideo', 1); else if(boVideo==0) setItem('boVideo', null);
+  }
+    
+  boVideo=Boolean(Number(boVideo));
   app.objMess={}; var jsonMess=parsedHash.get('jsonMess');  if(jsonMess) {   try {objMess=JSON.parse(jsonMess);} catch(e){ alert(e);  return; }   }
   console.log("boDbg="+boDbg);
 }

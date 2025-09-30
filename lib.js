@@ -247,7 +247,7 @@ if(typeof(Number.prototype.toRad) === "undefined"){  Number.prototype.toRad = fu
 Math.log2=function(val) {  return Math.log(val) / Math.LN2; }
 Math.log10=function(val) {  return Math.log(val) / Math.LN10; }
 
-app.bound=function(value, opt_min, opt_max){
+app.clamp=function(value, opt_min, opt_max){
   if (opt_min != null) value = Math.max(value, opt_min);
   if (opt_max != null) value = Math.min(value, opt_max);
   return value;
@@ -424,13 +424,10 @@ app.tabNStrCol2ArrObj=function(tabNStrCol){  //Ex: {tab:[[0,1],[2,3]],StrCol:['a
 app.deserialize=function(serializedJavascript){
   return eval(`(${serializedJavascript})`);
 }
-
-app.parseQS=function(str){
-  var params = {},      regex = /([^&=]+)=([^&]*)/g, m;
-  while (m = regex.exec(str)) {
-    params[decodeURIComponent(m[1])] = decodeURIComponent(m[2]);
-  }
-  return params;
+app.parseQS=function(qs){
+  var objQS={}, objTmp=new URLSearchParams(qs);
+  for(const [name, value] of objTmp) {  objQS[name]=value;  }
+  return objQS;
 }
 
 app.filterPropKeyByB=function(Prop, iBit){ // Check all Prop[strKey].b[iBit] for each strKey. Create an array with all strKey where Prop[strKey].b[iBit] is true.
@@ -461,11 +458,6 @@ app.blobToBase64=function(blob) {
   });
 }
 
-app.parseQS2=function(qs){
-  var objQS={}, objTmp=new URLSearchParams(qs);
-  for(const [name, value] of objTmp) {  objQS[name]=value;  }
-  return objQS;
-}
 
 //
 // Escaping data
@@ -498,7 +490,7 @@ MercatorProjection.prototype.fromLatLngToPointV=function(latlng){
   var {x:xOrg, y:yOrg}=this.pOrg;
   var xOut=xOrg+lng*this.pixelsPerLonDegree_;
 
-  var siny = bound(Math.sin(degreesToRadians(lat)), -0.9999, 0.9999);
+  var siny = clamp(Math.sin(degreesToRadians(lat)), -0.9999, 0.9999);
   var yOut=yOrg + 0.5*Math.log((1+siny)/(1-siny)) * -this.pixelsPerLonRadian_;
   return [xOut,yOut];
 }

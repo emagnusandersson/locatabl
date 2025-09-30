@@ -209,7 +209,7 @@ ReqBE.prototype.mesEO=function(e, statusCode=500){
 
 
 ReqBE.prototype.go=async function(){
-  var {req, res}=this, {site}=req;
+  var {req, res}=this, {site, objUrl, objQS}=req;
   
   var boSecFetch='sec-fetch-site' in req.headers
   if(boSecFetch){
@@ -228,7 +228,10 @@ ReqBE.prototype.go=async function(){
 
   if('x-requested-with' in req.headers){
     var str=req.headers['x-requested-with'];   if(str!=="XMLHttpRequest") { this.mesEO(Error("x-requested-with: "+str));  return; }
-  } else {  this.mesEO(Error("x-requested-with not set"));  return;  }
+  } else {  
+    console.error(objUrl.searchParams);
+    this.mesEO(Error("x-requested-with not set"));  return;
+  }
 
   if('referer' in req.headers) {
     var urlT=req.strSchemeLong+req.wwwSite, lTmp=urlT.length, referer=req.headers.referer, lMin=Math.min(lTmp, referer.length);
@@ -397,7 +400,7 @@ ReqBE.prototype.sendLoginLink=async function(inObj){
   // if(err) {console.log(err); return [new ErrorClient(err.body)]; }
   // this.mes('Email sent');
 
-  let sendResult=await smtpTransport.sendMail(msg)
+  var [err, sendResult]=await smtpTransport.sendMail(msg).toNBP(); if(err) return [err];
   this.mes(sendResult.response);
   
   Ou.boOK=1;
@@ -482,7 +485,7 @@ ReqBE.prototype.sendVerifyEmailNCreateUserMessage=async function(inObj){
   // if(err) {console.log(err); return [new ErrorClient(err.body)]; }
   // this.mes('Email sent');
 
-  let sendResult=await smtpTransport.sendMail(msg)
+  var [err, sendResult]=await smtpTransport.sendMail(msg).toNBP(); if(err) return [err];
   this.mes(sendResult.response);
 
   Ou.boOK=1;
@@ -598,7 +601,7 @@ ReqBE.prototype.verifyEmail=async function(inObj){
   // if(err) {console.log(err); return [new ErrorClient(err.body)]; }
   // this.mes('Email sent');
 
-  let sendResult=await smtpTransport.sendMail(msg)
+  var [err, sendResult]=await smtpTransport.sendMail(msg).toNBP(); if(err) return [err];
   this.mes(sendResult.response);
 
   Ou.boOK=1;
@@ -641,7 +644,7 @@ ReqBE.prototype.verifyPWReset=async function(inObj){
   if(boDbg) wwwSite="locatabl.com";
   const msg = { to:email, from:emailRegisterdUser, subject:'Password reset request', html:strTxt };
 
-  let sendResult=await smtpTransport.sendMail(msg)
+  var [err, sendResult]=await smtpTransport.sendMail(msg).toNBP(); if(err) return [err];
   this.mes(sendResult.response);
   //if(err) {console.log(err); return [new ErrorClient(err.body)]; }
 
@@ -914,7 +917,7 @@ ReqBE.prototype.setUp=async function(inObj){  // Set up some properties etc.  (V
       var zFac=minVP/distMin;
       var z=Math.log2(zFac/2);
       zoom=Math.floor(z);
-      zoom=bound(zoom,0,15);
+      zoom=clamp(zoom,0,15);
     } else zoom=4; //zoom=15;
   }
   this.zoom=zoom;
@@ -951,8 +954,8 @@ ReqBE.prototype.getList=async function(inObj){
     var [xl, xh, yl, yh]=projs.getBounds(this.pC,this.zoom,this.VPSize);
     if(xh-xl>256) {xl=0; xh=256; xho=wcUpperLim;}
     [xl]=normalizeAng(xl,128,256);   [xh]=normalizeAng(xh,128,256);
-    var xl=bound(xl,0,256), xh=bound(xh,0,256), yl=bound(yl,0,256), yh=bound(yh,0,256);
-    //var xl=bound(xl,0,256), xh=bound(xh,0), yl=bound(yl,0,256), yh=bound(yh,0);
+    var xl=clamp(xl,0,256), xh=clamp(xh,0,256), yl=clamp(yl,0,256), yh=clamp(yh,0,256);
+    //var xl=clamp(xl,0,256), xh=clamp(xh,0), yl=clamp(yl,0,256), yh=clamp(yh,0);
   }
   xho=xh;yho=yh; if(xh==256) xho=wcUpperLim;  if(yh==256) yho=wcUpperLim;
   //var strXCond=(xl<xh)?(`x>=${xl} AND x<${xh}`):(`(x>=${xl} OR x<${xh})`);
@@ -1540,7 +1543,7 @@ ReqBE.prototype.teamSaveName=async function(inObj){  // writing needSession
   var Ou={};
   var {link,iRole}=inObj;
   if(!Number.isInteger(iRole)) { this.mes('iRole is not an integer'); return [null, [Ou,'errFunc']];}
-  iRole=bound(iRole,0,1);
+  iRole=clamp(iRole,0,1);
   var strRole=site.ORole[iRole].charRole;
   var roleTeamTab=site.TableName[strRole+'TeamTab'];
 
@@ -1561,7 +1564,7 @@ ReqBE.prototype.teamSave=async function(inObj){  // writing needSession
   var Ou={};
   var {idUser, iRole, boOn}=inObj;
   if(!Number.isInteger(iRole)) { this.mes('iRole is not an integer'); return [null, [Ou,'errFunc']];}
-  iRole=bound(iRole,0,1);
+  iRole=clamp(iRole,0,1);
   var strRole=site.ORole[iRole].charRole;
   var roleTab=site.TableName[strRole+'Tab'];
   
@@ -1581,7 +1584,7 @@ ReqBE.prototype.teamLoad=async function(inObj){  // writing needSession
   var Ou={};
   var {iRole}=inObj;
   if(!Number.isInteger(iRole)) { this.mes('iRole is not an integer'); return [null, [Ou,'errFunc']];}
-  iRole=bound(iRole,0,1);
+  iRole=clamp(iRole,0,1);
   var strRole=site.ORole[iRole].charRole;
   var roleTab=site.TableName[strRole+'Tab'];
   

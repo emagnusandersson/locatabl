@@ -58,7 +58,7 @@ window.rangeExtend=function(el, Prop, Filt, Hist, vBoHasRem, StrOrderFilt, objSe
     }
     
     var hCur=bo1, hAlt=1-bo1;
-    if(bo1==0){ IStSt[0]=bound(IStSt[0],0,Math.min(len,IStSt[1]-1));  } else {  IStSt[1]=bound(IStSt[1],Math.max(0,IStSt[0]+1),len);  }    // hAlt is blocking
+    if(bo1==0){ IStSt[0]=clamp(IStSt[0],0,Math.min(len,IStSt[1]-1));  } else {  IStSt[1]=clamp(IStSt[1],Math.max(0,IStSt[0]+1),len);  }    // hAlt is blocking
     
    if(boChangeAnchor){  setColors();  setAnchor(bo1);   }  //setAnchor(1-bo1);
     //setMess(str); 
